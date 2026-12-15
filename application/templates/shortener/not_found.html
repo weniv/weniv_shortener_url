@@ -1,0 +1,41 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>없는 단축 주소 - weniv.link</title>
+    <link rel="icon" href="{% static 'favicon.ico' %}" />
+    <link rel="stylesheet" href="{% static '/css/style.css' %}" />
+    <style>
+      .not-found .result { font-weight: 700; }
+      .not-found-help { margin-top: 1.6rem; padding-left: 0.5em; line-height: 1.7; }
+      .not-found-help li { list-style: disc; margin-left: 1.2em; }
+      .not-found .btn-group { margin-top: 2rem; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>
+          <a href="/">
+            <img src="{% static '/img/weniv-link-logo.svg' %}" alt="weniv.link" />
+          </a>
+        </h1>
+      </header>
+
+      <section class="result-section not-found">
+        <h2 class="section-title">없는 단축 주소입니다</h2>
+        <p class="result"><span>weniv.link/{{ code }}</span></p>
+        <ul class="not-found-help">
+          <li>받은 주소와 한 글자씩 비교해 주세요. 빠진 글자나 대문자·소문자가 다르지 않은지 확인합니다.</li>
+          <li>주소를 맞게 쳤는데도 이 화면이 나오면, 주소창이 예전에 잘못 연 주소로 자동 완성했을 수 있습니다. 받은 링크를 눌러서 열거나 주소를 복사해 붙여 넣어 주세요.</li>
+        </ul>
+        <p class="btn-group">
+          <a href="/">weniv.link 처음 화면</a>
+        </p>
+      </section>
+    </div>
+  </body>
+</html>

@@ -37,11 +37,12 @@ class Test(TestCase):
     @transaction.atomic
     def test_get_redirect_original_url(self):
         original_url = get_random_original_url()
-        shorten_url_data = generate_shorten_url(original_url)
+        code = generate_shorten_url(original_url)
 
-        shorten_url = ShortenURL.objects.create(original_url=original_url, shorten_url=shorten_url_data)
-        request = RequestFactory().get(reverse(f'shortener:redirect_original_url', args=[shorten_url.shorten_url]))
-        response = redirect_original_url(request, shorten_url.shorten_url)
+        # 운영 DB처럼 https://weniv.link/<코드> 로 저장한다 (예전에는 코드만 저장해 늘 없는 주소였다)
+        ShortenURL.objects.create(original_url=original_url, shorten_url=f'https://{settings.BASE_NAME}/{code}')
+        request = RequestFactory().get(reverse(f'shortener:redirect_original_url', args=[code]))
+        response = redirect_original_url(request, code)
         self.assertEqual(response.url, original_url)
 
     def test_post_index_invalid_url(self):

@@ -110,13 +110,22 @@ def redirect_original_url(request, shorten_url_code):
     shorten_url = f"https://{BASE_NAME}/{shorten_url_code}"
     original_url = cache.get(shorten_url) or fetch_and_cache_original_url(shorten_url)
     if not original_url:
-        # 적절한 에러 페이지나 홈페이지로 리다이렉트
-        return redirect('/')
+        return short_link_not_found(request, shorten_url_code)
     if check_blocked_url(original_url, include_self=False):
         # 차단 목록에 추가되기 전에 저장된 URL 도 연결되지 않도록 한다.
         # 자기 도메인은 기존 체인이 끊기지 않도록 생성 단계에서만 막는다.
         return redirect('/')
     return redirect_to_saved_url(original_url)
+
+
+def short_link_not_found(request, code):
+    # 없는 코드를 처음 화면으로 302 하면 주소창에 weniv.link만 남아 무엇을 잘못 쳤는지 알 수 없다.
+    # 2026-12-15: 2026aidfinal·2026AID30FINAL로 연 사람이 처음 화면만 보고, 크롬 주소창이 그 주소를 기억해
+    # 맞게 쳐도 같은 곳으로 갔다(시크릿 창에서는 됨). 주소를 그대로 둔 채 없는 주소라고 알린다.
+    response = render(request, 'shortener/not_found.html', {'code': code}, status=404)
+    response['Cache-Control'] = 'no-store'
+    response['X-Robots-Tag'] = 'noindex'
+    return response
 
 
 def redirect_to_saved_url(original_url):
@@ -162,10 +171,17 @@ def fetch_and_cache_original_url(shorten_url):
     shorten_url = shorten_url.rstrip('/') if shorten_url.endswith('/') else shorten_url
     try:
         original_url_obj = ShortenURL.objects.get(shorten_url=shorten_url)
-        cache.set(shorten_url, original_url_obj.original_url, timeout=86400)  # 예를 들어, 1일 동안 캐시
-        return original_url_obj.original_url
     except ShortenURL.DoesNotExist:
-        return None
+        # 대·소문자만 다르게 친 주소(weniv.link/2026AID30FINAL)도 같은 링크로 연다. 크롬 주소창은 대·소문자를
+        # 가리지 않고 예전에 연 주소로 자동 완성하므로, 한 번 잘못 연 사람은 맞게 쳐도 그 주소로 간다.
+        # 대·소문자만 다른 링크가 둘 이상이면 어느 쪽인지 알 수 없으니 없는 주소로 둔다.
+        matches = list(ShortenURL.objects.filter(shorten_url__iexact=shorten_url)[:2])
+        if len(matches) != 1:
+            return None
+        original_url_obj = matches[0]
+    # 캐시 키는 저장된 주소 그대로 둔다. 링크를 지우거나 고칠 때 signals.py가 이 키만 지운다.
+    cache.set(original_url_obj.shorten_url, original_url_obj.original_url, timeout=86400)
+    return original_url_obj.original_url
 
 
 def is_valid_url(url) -> bool:
