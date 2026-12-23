@@ -5,7 +5,8 @@ from unittest.mock import patch
 from django.test import SimpleTestCase
 from django.urls import Resolver404, resolve
 
-from .views import redirect_book_short_code, redirect_original_url, redirect_study_short_link, redirect_weroom_short_link
+from .views import (redirect_book_short_code, redirect_canvas_short_link, redirect_original_url,
+                    redirect_study_short_link, redirect_weroom_short_link)
 
 
 class WeroomLinksTest(SimpleTestCase):
@@ -47,6 +48,19 @@ class WeroomLinksTest(SimpleTestCase):
             self.assertTrue(response['Location'].endswith('/study/join/?code=ABC234'))
             self.assertEqual(response['Cache-Control'], 'no-store')
         self.assertEqual(self.client.get('/s/abc2345').status_code, 404)
+
+    def test_canvas_short_link(self):
+        for path in ('/c/n2n-4tv-wt', '/c/N2N-4TV-WT/'):
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 302)
+            self.assertTrue(response['Location'].endswith('/c/n2n-4tv-wt/'))
+            self.assertEqual(response['Cache-Control'], 'no-store')
+            self.assertEqual(response['X-Robots-Tag'], 'noindex')
+        self.assertEqual(resolve('/c/abc-def-gh').func, redirect_canvas_short_link)
+        self.assertEqual(resolve('/cabc23/').func, redirect_original_url)
+        for path in ('/c/abcdefgh/', '/c/abc-def-ghi/', '/c/abc-def-gh/images/'):
+            with self.assertRaises(Resolver404):
+                resolve(path)
 
     def test_invalid_names_do_not_match(self):
         for path in ('/r/-bad/', '/r/bad-/', '/r/ab/', '/r/' + 'a' * 41 + '/', '/r/abc/extra/path/'):
