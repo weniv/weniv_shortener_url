@@ -167,6 +167,15 @@ def redirect_study_short_link(request, code):
     return response
 
 
+def redirect_canvas_short_link(request, code):
+    # 슬라이드·문서 캔버스 공유 링크 (2026-12-24): 켜져 있는지는 위니버시티가 매번 확인한다. 여기서는 넘기기만 한다.
+    # 발표장에서 함께 여는 주소라 횟수 제한을 두지 않고, 만든 사람이 언제든 끌 수 있어 영구 이동 캐시가 남지 않게 302 + no-store.
+    response = HttpResponseRedirect(f"{WENIVERSITY_URL}/c/{code.lower()}/")
+    response['Cache-Control'] = 'no-store'
+    response['X-Robots-Tag'] = 'noindex'
+    return response
+
+
 def fetch_and_cache_original_url(shorten_url):
     shorten_url = shorten_url.rstrip('/') if shorten_url.endswith('/') else shorten_url
     try:
